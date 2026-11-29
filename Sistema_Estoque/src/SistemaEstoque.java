@@ -1,8 +1,8 @@
-import java.util.Scanner;
 import java.util.InputMismatchException;
-import dao.ProdutoDAO;
-import model.Produto;
 import java.util.List;
+import java.util.Scanner;
+import model.Produto;
+import service.EstoqueService;
 
 public class SistemaEstoque {
 
@@ -12,8 +12,7 @@ public class SistemaEstoque {
 
         int opcao;
 
-        ProdutoDAO produtoDAO = new ProdutoDAO();
-        List<Produto> estoque = produtoDAO.buscarTodos();
+        EstoqueService service = new EstoqueService();
 
         do {
             exibirMenu();
@@ -24,35 +23,35 @@ public class SistemaEstoque {
                 switch (opcao) {
 
                     case 1:
-                        cadastrarProduto(scanner, estoque, produtoDAO);
+                        cadastrarProduto(scanner, service);
                         break;
 
                     case 2:
-                        listarProdutos(estoque);
+                        listarProdutos(service);
                         break;
 
                     case 3:
-                        buscarProduto(scanner, estoque);
+                        buscarProduto(scanner, service);
                         break;
 
                     case 4:
-                        alterarProduto(scanner, estoque);
+                        alterarProduto(scanner, service);
                         break;
 
                     case 5:
-                        removerProduto(scanner, estoque);
+                        removerProduto(scanner, service);
                         break;
 
                     case 6:
-                        registrarEntrada(scanner, estoque);
+                        registrarEntrada(scanner, service);
                         break;
 
                     case 7:
-                        registrarSaida(scanner, estoque);
+                        registrarSaida(scanner, service);
                         break;
 
                     case 8:
-                        exibirRelatorio(estoque);
+                        exibirRelatorio(service);
                         break;
 
                     case 9:
@@ -90,7 +89,7 @@ public class SistemaEstoque {
         System.out.print("Opção: ");
     }
 
-    public static void cadastrarProduto(Scanner scanner, List<Produto> estoque, ProdutoDAO produtoDAO) {
+    public static void cadastrarProduto(Scanner scanner, EstoqueService service) {
         scanner.nextLine();
 
         System.out.println("Digite o nome:");
@@ -116,14 +115,13 @@ public class SistemaEstoque {
         System.out.println("Digite a categoria:");
         String categoria = scanner.nextLine();
 
-        Produto novoProduto = new Produto(nome, preco, quantidade, categoria);
-        estoque.add(novoProduto);
-        produtoDAO.salvar(novoProduto);
+        service.cadastrar(nome, preco, quantidade, categoria);
 
         System.out.println("Produto cadastrado com sucesso!");
     }
 
-    public static void listarProdutos(List<Produto> estoque) {
+    public static void listarProdutos(EstoqueService service) {
+        List<Produto> estoque = service.listarTodos();
         if (estoque.isEmpty()) {
             System.out.println("Nenhum produto cadastrado!");
             return;
@@ -134,18 +132,18 @@ public class SistemaEstoque {
         }
     }
 
-    public static void buscarProduto(Scanner scanner, List<Produto> estoque) {
+    public static void buscarProduto(Scanner scanner, EstoqueService service) {
         scanner.nextLine();
         System.out.println("Digite o nome do produto desejado:");
         String busca = scanner.nextLine();
 
-        int indice = localizarIndiceProduto(estoque, busca);
-
-        if (indice != -1) {
-            estoque.get(indice).exibirInformacoes();
+        Produto encontrado = service.buscarPorNome(busca);
+        if (encontrado != null) {
+            encontrado.exibirInformacoes();
         } else {
             System.out.println("Produto não encontrado!");
         }
+
     }
 
     public static int localizarIndiceProduto(List<Produto> estoque, String nomeProcurado) {
@@ -157,14 +155,13 @@ public class SistemaEstoque {
         return -1;
     }
 
-    public static void alterarProduto(Scanner scanner, List<Produto> estoque) {
+    public static void alterarProduto(Scanner scanner, EstoqueService service) {
         scanner.nextLine();
         System.out.println("Digite o nome do produto que deseja alterar:");
         String produtoProcurado = scanner.nextLine();
 
-        int indice = localizarIndiceProduto(estoque, produtoProcurado);
+        if (service.buscarPorNome(produtoProcurado) != null) {
 
-        if (indice != -1) {
             System.out.println("Digite o novo nome:");
             String novoNome = scanner.nextLine();
 
@@ -189,7 +186,7 @@ public class SistemaEstoque {
             System.out.println("Digite a nova categoria:");
             String novaCategoria = scanner.nextLine();
 
-            estoque.set(indice, new Produto(novoNome, novoPreco, novaQuantidade, novaCategoria));
+            service.alterar(produtoProcurado, novoNome, novoPreco, novaQuantidade, novaCategoria);
 
             System.out.println("Produto alterado com sucesso!");
         } else {
@@ -197,15 +194,12 @@ public class SistemaEstoque {
         }
     }
 
-    public static void removerProduto(Scanner scanner, List<Produto> estoque) {
+    public static void removerProduto(Scanner scanner, EstoqueService service) {
         scanner.nextLine();
         System.out.println("Digite o nome do produto que deseja remover:");
         String produtoExcluir = scanner.nextLine();
 
-        int indice = localizarIndiceProduto(estoque, produtoExcluir);
-
-        if (indice != -1) {
-            estoque.remove(indice);
+        if (service.remover(produtoExcluir)) {
 
             System.out.println("Item removido com sucesso!");
         } else {
@@ -213,19 +207,17 @@ public class SistemaEstoque {
         }
     }
 
-    public static void registrarEntrada(Scanner scanner, List<Produto> estoque) {
+    public static void registrarEntrada(Scanner scanner, EstoqueService service) {
         scanner.nextLine();
         System.out.println("Digite o nome do produto:");
         String produtoEntrada = scanner.nextLine();
 
-        int indice = localizarIndiceProduto(estoque, produtoEntrada);
-
-        if (indice != -1) {
+        if (service.buscarPorNome(produtoEntrada) != null) {
             try {
                 System.out.println("Digite a quantidade de entrada:");
                 int quantidade = scanner.nextInt();
 
-                estoque.get(indice).adicionarEstoque(quantidade);
+                service.registrarEntrada(produtoEntrada, quantidade);
 
             } catch (InputMismatchException e) {
                 System.out.println("[ERRO] A quantidade deve ser um número inteiro!");
@@ -236,19 +228,17 @@ public class SistemaEstoque {
         }
     }
 
-    public static void registrarSaida(Scanner scanner, List<Produto> estoque) {
+    public static void registrarSaida(Scanner scanner, EstoqueService service) {
         scanner.nextLine();
         System.out.println("Digite o nome do produto:");
         String produtoSaida = scanner.nextLine();
 
-        int indice = localizarIndiceProduto(estoque, produtoSaida);
-
-        if (indice != -1) {
+        if (service.buscarPorNome(produtoSaida) != null) {
             try {
                 System.out.println("Digite a quantidade de saída:");
                 int valorSaida = scanner.nextInt();
 
-                estoque.get(indice).removerEstoque(valorSaida);
+                service.registrarSaida(produtoSaida, valorSaida);
             } catch (InputMismatchException e) {
                 System.out.println("[ERRO] A quantidade deve ser um número inteiro!");
                 scanner.nextLine();
@@ -258,7 +248,8 @@ public class SistemaEstoque {
         }
     }
 
-    public static void exibirRelatorio(List<Produto> estoque) {
+    public static void exibirRelatorio(EstoqueService service) {
+        List<Produto> estoque = service.listarTodos();
         int totalUnidades = 0;
 
         for (Produto p : estoque) {

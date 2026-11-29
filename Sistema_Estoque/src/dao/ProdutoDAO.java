@@ -60,4 +60,18 @@ public class ProdutoDAO {
     return produtos;
   }
 
+  public void atualizarArquivo(List<Produto> produtos) {
+    try (BufferedWriter bw = new BufferedWriter(new FileWriter(CAMINHO_ARQUIVO))) {
+      bw.write("nome;preco;quantidade;categoria");
+      bw.newLine();
+
+      for (Produto p : produtos) {
+        bw.write(p.toCSV());
+        bw.newLine();
+      }
+    } catch (IOException e) {
+      System.out.println("Erro ao atualizar o arquivo: " + e.getMessage());
+    }
+  }
+  
 }
