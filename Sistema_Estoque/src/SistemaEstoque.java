@@ -1,4 +1,5 @@
 import java.util.InputMismatchException;
+import exception.RegraNegocioException;
 import java.util.List;
 import java.util.Scanner;
 import model.Produto;
@@ -115,9 +116,12 @@ public class SistemaEstoque {
         System.out.println("Digite a categoria:");
         String categoria = scanner.nextLine();
 
-        service.cadastrar(nome, preco, quantidade, categoria);
-
-        System.out.println("Produto cadastrado com sucesso!");
+        try {
+            service.cadastrar(nome, preco, quantidade, categoria);
+            System.out.println("Produto cadastrado com sucesso!");
+        } catch (RegraNegocioException e) {
+            System.out.println("[ERRO] " + e.getMessage());
+        }
     }
 
     public static void listarProdutos(EstoqueService service) {
@@ -160,37 +164,33 @@ public class SistemaEstoque {
         System.out.println("Digite o nome do produto que deseja alterar:");
         String produtoProcurado = scanner.nextLine();
 
-        if (service.buscarPorNome(produtoProcurado) != null) {
+        System.out.println("Digite o novo nome:");
+        String novoNome = scanner.nextLine();
 
-            System.out.println("Digite o novo nome:");
-            String novoNome = scanner.nextLine();
+        double novoPreco = 0.0;
+        int novaQuantidade = 0;
 
-            double novoPreco = 0.0;
-            int novaQuantidade = 0;
+        try {
+            System.out.println("Digite o novo preço:");
+            novoPreco = scanner.nextDouble();
 
-            try {
-                System.out.println("Digite o novo preço:");
-                novoPreco = scanner.nextDouble();
-
-                System.out.println("Digite a nova quantidade:");
-                novaQuantidade = scanner.nextInt();
-
-            } catch (InputMismatchException e) {
-                System.out.println("[ERRO] Preço e Quantidade devem ser números válidos! Alteração cancelada.");
-                scanner.nextLine();
-                return;
-            }
-
+            System.out.println("Digite a nova quantidade:");
+            novaQuantidade = scanner.nextInt();
+        } catch (InputMismatchException e) {
+            System.out.println("[ERRO] Preço e Quantidade devem ser números válidos! Alteração cancelada.");
             scanner.nextLine();
+            return;
+        }
+        scanner.nextLine();
 
-            System.out.println("Digite a nova categoria:");
-            String novaCategoria = scanner.nextLine();
+        System.out.println("Digite a nova categoria:");
+        String novaCategoria = scanner.nextLine();
 
+        try {
             service.alterar(produtoProcurado, novoNome, novoPreco, novaQuantidade, novaCategoria);
-
             System.out.println("Produto alterado com sucesso!");
-        } else {
-            System.out.println("Produto não encontrado no sistema!");
+        } catch (RegraNegocioException e) {
+            System.out.println("[ERRO] " + e.getMessage());
         }
     }
 
@@ -199,11 +199,11 @@ public class SistemaEstoque {
         System.out.println("Digite o nome do produto que deseja remover:");
         String produtoExcluir = scanner.nextLine();
 
-        if (service.remover(produtoExcluir)) {
-
+        try {
+            service.remover(produtoExcluir);
             System.out.println("Item removido com sucesso!");
-        } else {
-            System.out.println("Produto não encontrado no sistema!");
+        } catch (RegraNegocioException e) {
+            System.out.println("[ERRO] " + e.getMessage());
         }
     }
 
@@ -212,19 +212,17 @@ public class SistemaEstoque {
         System.out.println("Digite o nome do produto:");
         String produtoEntrada = scanner.nextLine();
 
-        if (service.buscarPorNome(produtoEntrada) != null) {
-            try {
-                System.out.println("Digite a quantidade de entrada:");
-                int quantidade = scanner.nextInt();
+        try {
+            System.out.println("Digite a quantidade de entrada:");
+            int quantidade = scanner.nextInt();
 
-                service.registrarEntrada(produtoEntrada, quantidade);
-
-            } catch (InputMismatchException e) {
-                System.out.println("[ERRO] A quantidade deve ser um número inteiro!");
-                scanner.nextLine();
-            }
-        } else {
-            System.out.println("Produto não encontrado no sistema!");
+            service.registrarEntrada(produtoEntrada, quantidade);
+            System.out.println("Entrada registrada com sucesso!");
+        } catch (InputMismatchException e) {
+            System.out.println("[ERRO] A quantidade deve ser um número inteiro!");
+            scanner.nextLine();
+        } catch (RegraNegocioException e) {
+            System.out.println("[ERRO] " + e.getMessage());
         }
     }
 
@@ -233,21 +231,19 @@ public class SistemaEstoque {
         System.out.println("Digite o nome do produto:");
         String produtoSaida = scanner.nextLine();
 
-        if (service.buscarPorNome(produtoSaida) != null) {
-            try {
-                System.out.println("Digite a quantidade de saída:");
-                int valorSaida = scanner.nextInt();
+        try {
+            System.out.println("Digite a quantidade de saída:");
+            int valorSaida = scanner.nextInt();
 
-                service.registrarSaida(produtoSaida, valorSaida);
-            } catch (InputMismatchException e) {
-                System.out.println("[ERRO] A quantidade deve ser um número inteiro!");
-                scanner.nextLine();
-            }
-        } else {
-            System.out.println("Produto não encontrado no sistema!");
+            service.registrarSaida(produtoSaida, valorSaida);
+            System.out.println("Saída registrada com sucesso!");
+        } catch (InputMismatchException e) {
+            System.out.println("[ERRO] A quantidade deve ser um número inteiro!");
+            scanner.nextLine();
+        } catch (RegraNegocioException e) {
+            System.out.println("[ERRO] " + e.getMessage());
         }
     }
-
     public static void exibirRelatorio(EstoqueService service) {
         List<Produto> estoque = service.listarTodos();
         int totalUnidades = 0;
